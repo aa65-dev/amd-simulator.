@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>폐광산 환경복원 연구소 – 산성광산배수 정화 시뮬레이터</title>
+  <style>
+    :root {
+      --bg-dark: #071e26;
+      --bg-teal: #0c3542;
+      --primary: #0f766e;
+      --primary-light: #14b8a6;
+      --accent: #0284c7;
+      --accent-light: #38bdf8;
+      --surface: #f0f9ff;
+      --card: #ffffff;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --amd-red: #b45309;
+      --clean-blue: #0ea5e9;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(7, 30, 38, 0.12), 0 8px 10px -6px rgba(7, 30, 38, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      background: linear-gradient(160deg, var(--bg-dark) 0%, #0e3a48 35%, #f0f9ff 35.1%, #e0f2fe 100%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    header {
+      color: #ffffff;
+      padding: 24px 20px 18px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; box-shadow: 0 4px 12px rgba(20, 184, 166, 0.35);
+    }
+    .brand h1 { font-size: clamp(1.2rem, 2.5vw, 1.65rem); font-weight: 800; }
+    .brand p { font-size: 0.88rem; color: #bae6fd; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .stepper {
+      max-width: 1120px; margin: 10px auto 20px; padding: 0 20px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    }
+
+    .step-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #e0f2fe; padding: 10px 8px; border-radius: 12px;
+      cursor: pointer; text-align: center; font-size: 0.82rem; font-weight: 600;
+      transition: all 0.25s ease;
+    }
+    .step-btn:hover { background: rgba(255, 255, 255, 0.25); }
+    .step-btn.active { background: #ffffff; color: var(--bg-teal); border-color: #ffffff; }
+    .step-btn.done { background: rgba(20, 184, 166, 0.32); border-color: var(--primary-light); color: #ffffff; }
+    .step-num { display: block; font-size: 0.7rem; opacity: 0.85; margin-bottom: 2px; }
+
+    main { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    .panel {
+      display: none; background: var(--card); border-radius: var(--radius);
+      padding: 28px; box-shadow: var(--shadow); border: 1px solid #e2e8f0;
+      animation: fadeIn 0.35s ease;
+    }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .panel-title { font-size: 1.4rem; font-weight: 800; color: var(--bg-teal); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .panel-subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 22px; }
+
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #e0f2fe; color: #0369a1; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.teal { background: #ccfbf1; color: #0f766e; }
+    .badge.purple { background: #f3e8ff; color: #6b21a8; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 18px; border-radius: 10px; border: none; font-size: 0.92rem;
+      font-weight: 700; cursor: pointer; transition: all 0.2s ease; font-family: inherit;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #ffffff; }
+    .btn-outline { background: #ffffff; color: var(--bg-teal); border: 1.5px solid var(--border); }
+    .btn-ghost { background: rgba(255, 255, 255, 0.16); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.3); font-size: 0.82rem; padding: 7px 12px; }
+
+    .nav-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 26px; padding-top: 18px; border-top: 1px solid #e2e8f0; gap: 10px; flex-wrap: wrap;
+    }
+
+    .scene-box {
+      background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 100%);
+      border: 1px solid #bae6fd; border-radius: 14px; overflow: hidden; margin-bottom: 20px;
+    }
+    .scene-box svg { width: 100%; height: auto; display: block; }
+
+    @keyframes flowRight { 0% { stroke-dashoffset: 60; } 100% { stroke-dashoffset: 0; } }
+    @keyframes floatBubble { 0% { transform: translateY(0); opacity: 0.9; } 100% { transform: translateY(-28px); opacity: 0; } }
+    @keyframes dropParticle { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(38px); opacity: 0.2; } }
+    .flow-anim { stroke-dasharray: 12 8; animation: flowRight 1.4s linear infinite; }
+    .bubble-anim { animation: floatBubble 2.2s ease-in infinite; }
+    .drop-anim { animation: dropParticle 2s ease-in infinite; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+    .info-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; }
+    .info-card h3 { font-size: 1rem; color: var(--bg-teal); margin-bottom: 6px; }
+    .info-card p { font-size: 0.88rem; color: var(--text-muted); }
+
+    .chem-tip {
+      background: #ecfeff; border-left: 4px solid var(--primary-light);
+      padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 0.88rem; margin: 14px 0; color: #0e4a52;
+    }
+
+    .sim-notice {
+      background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+      padding: 10px 14px; border-radius: 10px; font-size: 0.84rem; margin-bottom: 16px; font-weight: 600;
+    }
+
+    .cond-card { border: 2px solid #e2e8f0; border-radius: 14px; padding: 16px; background: #ffffff; }
+    .cond-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .toggle-group { display: flex; gap: 6px; margin: 10px 0; }
+    .toggle-btn { flex: 1; padding: 7px 10px; font-size: 0.82rem; font-weight: 700; border: 1.5px solid #cbd5e1; background: #f8fafc; color: var(--text-muted); border-radius: 8px; cursor: pointer; }
+    .toggle-btn.selected { background: var(--bg-teal); color: #ffffff; border-color: var(--bg-teal); }
+
+    .tech-card {
+      border: 2px solid #cbd5e1; border-radius: 14px; padding: 18px; background: #ffffff;
+      display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; transition: all 0.22s ease;
+    }
+    .tech-card.selected { border-color: var(--primary); background: #f0fdfa; box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.25); }
+    .tech-card h3 { font-size: 1.05rem; color: var(--bg-teal); margin: 8px 0 6px; }
+    .tech-list { font-size: 0.84rem; color: var(--text-muted); padding-left: 18px; margin: 8px 0 12px; }
+    .tech-list li { margin-bottom: 4px; }
+    .tech-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 10px; }
+
+    .stage-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stage-tab { padding: 10px 8px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #f8fafc; font-size: 0.82rem; font-weight: 700; cursor: pointer; color: var(--text-muted); }
+    .stage-tab.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+
+    .ph-meter { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-top: 14px; }
+    .ph-bar { height: 18px; border-radius: 999px; background: linear-gradient(90deg, #dc2626 0%, #f59e0b 30%, #22c55e 55%, #0ea5e9 78%, #4f46e5 100%); position: relative; margin: 10px 0 6px; }
+    .ph-pointer { width: 14px; height: 26px; background: #0f172a; border: 2px solid #ffffff; border-radius: 6px; position: absolute; top: -4px; transform: translateX(-50%); transition: left 0.6s ease; }
+    .ph-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
+
+    .table-wrap { overflow-x: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 620px; }
+    th, td { padding: 10px 12px; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; }
+    th { background: var(--bg-teal); color: #ffffff; font-weight: 700; }
+    tr.highlight-row { background: #f0fdfa; font-weight: 600; }
+
+    .chart-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 16px 0; }
+    .bar-row { display: grid; grid-template-columns: 165px 1fr 68px; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 0.84rem; }
+    .bar-track { height: 18px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.6s ease; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 30, 38, 0.65); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 100; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #ffffff; border-radius: 16px; max-width: 680px; width: 100%; max-height: 86vh; overflow-y: auto; padding: 24px; position: relative; }
+    .modal-close { position: absolute; top: 16px; right: 16px; background: #f1f5f9; border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 1.1rem; cursor: pointer; }
+
+    .quiz-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .quiz-opt { display: block; width: 100%; text-align: left; padding: 9px 12px; margin-top: 6px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; font-size: 0.88rem; }
+    .quiz-opt.correct { background: #d1fae5; border-color: #059669; color: #065f46; font-weight: 700; }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .quiz-feedback { font-size: 0.84rem; margin-top: 8px; color: var(--bg-teal); }
+
+    @media (max-width: 820px) {
+      .grid-3, .grid-4, .grid-2 { grid-template-columns: 1fr; }
+      .stepper { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+      .step-btn { font-size: 0.72rem; padding: 8px 4px; }
+      .stage-tabs { grid-template-columns: repeat(2, 1fr); }
+      .bar-row { grid-template-columns: 120px 1fr 56px; font-size: 0.78rem; }
+      .panel { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">🧪</div>
+        <div>
+          <h1>폐광산 환경복원 연구소</h1>
+          <p>산성광산배수(AMD) 오염 원리 &amp; 정화 기술 체험 시뮬레이터</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost" onclick="openCompareModal()">📊 기술 비교</button>
+        <button class="btn btn-ghost" onclick="openQuizModal()">📝 환경 과학 퀴즈</button>
+        <button class="btn btn-ghost" onclick="resetSimulator()">🔄 처음부터 다시 체험</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="stepper" aria-label="시뮬레이터 진행 단계">
+    <button class="step-btn active" data-step="1" onclick="goStep(1)"><span class="step-num">STEP 1</span>오염 현장 확인</button>
+    <button class="step-btn" data-step="2" onclick="goStep(2)"><span class="step-num">STEP 2</span>오염 환경 분석</button>
+    <button class="step-btn" data-step="3" onclick="goStep(3)"><span class="step-num">STEP 3</span>정화 기술 선택</button>
+    <button class="step-btn" data-step="4" onclick="goStep(4)"><span class="step-num">STEP 4</span>정화 과정 체험</button>
+    <button class="step-btn" data-step="5" onclick="goStep(5)"><span class="step-num">STEP 5</span>정화 결과 확인</button>
+  </nav>
+
+  <main>
+    <section class="panel active" id="step-1">
+      <div class="panel-title">STEP 1. 폐광산 오염 현장 확인 <span class="badge warn">현장 조사 모드</span></div>
+      <p class="panel-subtitle">폐광산 갱구에서 흘러나오는 붉은색 산성광산배수(AMD)가 하천·토양·지하수로 퍼지는 과정을 확인해 보세요.</p>
+      <div class="scene-box">
+        <svg viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#e0f2fe"/></linearGradient>
+            <linearGradient id="amdWater" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#9a3412"/><stop offset="50%" stop-color="#c2410c"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+            <linearGradient id="soilGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#78716c"/><stop offset="100%" stop-color="#44403c"/></linearGradient>
+          </defs>
+          <rect width="920" height="220" fill="url(#skyGrad)"/>
+          <circle cx="800" cy="58" r="30" fill="#fde047" opacity="0.9"/>
+          <polygon points="0,220 140,60 320,220" fill="#475569"/>
+          <polygon points="240,220 420,90 610,220" fill="#64748b"/>
+          <path d="M 110 220 L 110 155 Q 155 125 200 155 L 200 220 Z" fill="#1e293b"/>
+          <rect x="104" y="152" width="102" height="10" fill="#78350f"/>
+          <text x="155" y="143" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="bold">폐광산 갱구</text>
+          <rect x="0" y="220" width="920" height="120" fill="url(#soilGrad)"/>
+          <rect x="0" y="214" width="920" height="10" fill="#4d7c0f"/>
+          <path d="M 155 215 Q 280 230 430 225 T 760 228 L 920 228 L 920 250 L 760 250 T 430 248 Q 280 252 155 232 Z" fill="url(#amdWater)"/>
+          <path d="M 165 224 Q 300 239 450 235 T 890 238" fill="none" stroke="#fed7aa" stroke-width="3" class="flow-anim"/>
+          <rect x="0" y="280" width="920" height="40" fill="#1e3a5f" opacity="0.85"/>
+          <path d="M 200 296 L 880 296" stroke="#f59e0b" stroke-width="4" stroke-dasharray="10 8" class="flow-anim"/>
+          <path d="M 330 245 L 330 282" stroke="#d97706" stroke-width="3" stroke-dasharray="5 4" class="flow-anim"/>
+          <path d="M 520 248 L 520 282" stroke="#d97706" stroke-width="3" stroke-dasharray="5 4" class="flow-anim"/>
+          <rect x="260" y="168" width="185" height="32" rx="8" fill="rgba(255,255,255,0.92)"/>
+          <text x="352" y="188" text-anchor="middle" fill="#9a3412" font-size="12" font-weight="bold">붉은빛 산성 오염수 (낮은 pH)</text>
+          <rect x="640" y="286" width="210" height="26" rx="6" fill="rgba(15,23,42,0.85)"/>
+          <text x="745" y="303" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="bold">지하수층으로 오염 확산 →</text>
+        </svg>
+      </div>
+      <div class="grid-3">
+        <div class="info-card"><h3>⛏️ 발생 원인 &amp; 산화 과정</h3><p>황화광물(황철석 등)이 산소와 물을 만나 산화하면서 황산과 수소이온이 만들어집니다.</p></div>
+        <div class="info-card"><h3>🧪 낮은 pH &amp; 금속 용출</h3><p>산성도가 강해지면 암석 속 철(Fe), 알루미늄(Al) 등 금속 성분이 물에 녹아 나옵니다.</p></div>
+        <div class="info-card"><h3>🌊 오염 확산</h3><p>붉은빛·황갈색 오염수가 하천을 따라 흐르고 토양과 지하수층으로 스며듭니다.</p></div>
+      </div>
+      <div class="chem-tip">💡 <strong>pH란?</strong> 용액의 산성·알칼리성 정도를 나타내는 지표로, 산성광산배수는 보통 낮은 pH를 나타냅니다.</div>
+      <div class="nav-footer"><span></span><button class="btn btn-primary" onclick="goStep(2)">다음: 오염 환경 분석 →</button></div>
+    </section>
+
+    <section class="panel" id="step-2">
+      <div class="panel-title">STEP 2. 오염 환경 분석 <span class="badge teal">조건 진단</span></div>
+      <p class="panel-subtitle">현장 조건을 선택하면 정화 기술 선정에 미치는 영향을 확인할 수 있습니다.</p>
+      <div class="grid-2">
+        <div class="cond-card">
+          <div class="cond-header"><strong>1. 오염수의 산성도</strong><span class="badge warn" id="badge-acidity">매우 높음</span></div>
+          <div class="toggle-group">
+            <button class="toggle-btn selected" onclick="setCond('acidity','high',this)">강한 산성 (낮은 pH)</button>
+            <button class="toggle-btn" onclick="setCond('acidity','mid',this)">약한 산성</button>
+          </div>
+          <p style="font-size:0.84rem;color:var(--text-muted);" id="desc-acidity">산성도가 높으면 알칼리성 재료로 pH를 높이는 중화 과정이 중요합니다.</p>
+        </div>
+        <div class="cond-card">
+          <div class="cond-header"><strong>2. 중금속 포함 여부</strong><span class="badge warn" id="badge-metal">고농도</span></div>
+          <div class="toggle-group">
+            <button class="toggle-btn selected" onclick="setCond('metal','high',this)">철·알루미늄 고농도</button>
+            <button class="toggle-btn" onclick="setCond('metal','low',this)">저농도</button>
+          </div>
+          <p style="font-size:0.84rem;color:var(--text-muted);" id="desc-metal">중금속 농도가 높으면 침전·흡착과 함께 슬러지 자원화 연계도 검토됩니다.</p>
+        </div>
+        <div class="cond-card">
+          <div class="cond-header"><strong>3. 정화 시설 설치 공간</strong><span class="badge teal" id="badge-space">넓은 부지</span></div>
+          <div class="toggle-group">
+            <button class="toggle-btn selected" onclick="setCond('space','wide',this)">넓은 부지 확보 가능</button>
+            <button class="toggle-btn" onclick="setCond('space','narrow',this)">협소한 공간</button>
+          </div>
+          <p style="font-size:0.84rem;color:var(--text-muted);" id="desc-space">부지가 넓으면 인공 소택지 같은 자연정화 시설을 설치하기 유리합니다.</p>
+        </div>
+        <div class="cond-card">
+          <div class="cond-header"><strong>4. 지하수 이동 여부</strong><span class="badge" id="badge-gw">이동 있음</span></div>
+          <div class="toggle-group">
+            <button class="toggle-btn selected" onclick="setCond('gw','yes',this)">지하수 이동 확인</button>
+            <button class="toggle-btn" onclick="setCond('gw','no',this)">지표수 위주</button>
+          </div>
+          <p style="font-size:0.84rem;color:var(--text-muted);" id="desc-gw">지하수 이동이 있으면 땅속에서 처리하는 투수성 반응벽(PRB)을 고려합니다.</p>
+        </div>
+      </div>
+      <div class="chem-tip" id="env-recommend-box">🧭 <strong>탐색 가이드:</strong> 콘크리트 재생 골재 중화처리, 인공 소택지, 투수성 반응벽(PRB), 슬러지 자원화 연계를 비교해 보세요.</div>
+      <div class="nav-footer">
+        <button class="btn btn-outline" onclick="goStep(1)">← 이전 단계</button>
+        <button class="btn btn-primary" onclick="goStep(3)">다음: 정화 기술 선택 →</button>
+      </div>
+    </section>
+
+    <section class="panel" id="step-3">
+      <div class="panel-title">STEP 3. 정화 기술 선택 <span class="badge teal">4가지 기술 카드</span></div>
+      <p class="panel-subtitle">※ ④번은 오염수를 직접 정화하는 기술이 아니라 <strong>정화 과정에서 발생한 부산물을 재활용</strong>하는 기술입니다.</p>
+      <div class="grid-4">
+        <div class="tech-card selected" data-tech="aggregate" onclick="selectTech('aggregate')">
+          <div>
+            <span class="badge teal">직접 정화 · 중화처리</span>
+            <h3>① 콘크리트 재생 골재를 이용한 중화처리</h3>
+            <p style="font-size:0.86rem;">폐콘크리트를 분쇄한 알칼리성 재생 골재로 산성 물질을 중화합니다.</p>
+            <ul class="tech-list"><li>장점: 폐콘크리트 재활용</li><li>한계: 골재 크기·접촉 시간·오염수 특성에 따라 효과 변동</li></ul>
+          </div>
+          <div class="tech-actions">
+            <button class="btn btn-outline" style="font-size:0.8rem;padding:7px 10px;" onclick="event.stopPropagation();openDetailModal('aggregate')">원리 자세히 보기</button>
+            <button class="btn btn-primary" style="font-size:0.8rem;padding:7px 10px;flex:1;" onclick="event.stopPropagation();selectAndGo('aggregate')">체험하기</button>
+          </div>
+        </div>
+        <div class="tech-card" data-tech="wetland" onclick="selectTech('wetland')">
+          <div>
+            <span class="badge teal">직접 정화 · 자연정화</span>
+            <h3>② 인공 소택지</h3>
+            <p style="font-size:0.86rem;">부들·갈대, 석회석, 유기물, 황산염환원균으로 중화 및 중금속 침전을 유도합니다.</p>
+            <ul class="tech-list"><li>장점: 약품·에너지 사용 감소</li><li>한계: 넓은 부지 필요, 계절·온도 영향</li></ul>
+          </div>
+          <div class="tech-actions">
+            <button class="btn btn-outline" style="font-size:0.8rem;padding:7px 10px;" onclick="event.stopPropagation();openDetailModal('wetland')">원리 자세히 보기</button>
+            <button class="btn btn-primary" style="font-size:0.8rem;padding:7px 10px;flex:1;" onclick="event.stopPropagation();selectAndGo('wetland')">체험하기</button>
+          </div>
+        </div>
+        <div class="tech-card" data-tech="prb" onclick="selectTech('prb')">
+          <div>
+            <span class="badge">직접 정화 · 지중 처리</span>
+            <h3>③ 투수성 반응벽(PRB)</h3>
+            <p style="font-size:0.86rem;">지하수 이동 경로에 반응성 재료 벽을 설치해 흡착·환원·침전으로 정화합니다.</p>
+            <ul class="tech-list"><li>장점: 양수 없이 지하수 정화</li><li>한계: 흐름 파악 필수, 막힘·성능 저하 가능</li></ul>
+          </div>
+          <div class="tech-actions">
+            <button class="btn btn-outline" style="font-size:0.8rem;padding:7px 10px;" onclick="event.stopPropagation();openDetailModal('prb')">원리 자세히 보기</button>
+            <button class="btn btn-primary" style="font-size:0.8rem;padding:7px 10px;flex:1;" onclick="event.stopPropagation();selectAndGo('prb')">체험하기</button>
+          </div>
+        </div>
+        <div class="tech-card" data-tech="sludge" onclick="selectTech('sludge')">
+          <div>
+            <span class="badge purple">부산물 재활용 · 자원화</span>
+            <h3>④ 산성광산배수 정화 슬러지의 자원화</h3>
+            <p style="font-size:0.86rem;">철 함유 슬러지를 비결정성 수산화철계 탈황제·비소 흡착제로 활용합니다.</p>
+            <ul class="tech-list"><li>장점: 부산물 재활용</li><li>한계: 슬러지 성분·품질 확인 필요</li></ul>
+          </div>
+          <div class="tech-actions">
+            <button class="btn btn-outline" style="font-size:0.8rem;padding:7px 10px;" onclick="event.stopPropagation();openDetailModal('sludge')">원리 자세히 보기</button>
+            <button class="btn btn-primary" style="font-size:0.8rem;padding:7px 10px;flex:1;" onclick="event.stopPropagation();selectAndGo('sludge')">체험하기</button>
+          </div>
+        </div>
+      </div>
+      <div class="nav-footer">
+        <button class="btn btn-outline" onclick="goStep(2)">← 이전 단계</button>
+        <button class="btn btn-primary" onclick="goStep(4)">선택한 기술 체험하기 →</button>
+      </div>
+    </section>
+
+    <section class="panel" id="step-4">
+      <div class="panel-title">STEP 4. 정화 과정 체험 <span class="badge teal" id="sim-tech-badge"></span></div>
+      <p class="panel-subtitle" id="sim-tech-desc"></p>
+      <div class="stage-tabs">
+        <button class="stage-tab active" data-stage="0" onclick="setSimStage(0)">1. 정화 전 상태</button>
+        <button class="stage-tab" data-stage="1" onclick="setSimStage(1)">2. 재료 접촉</button>
+        <button class="stage-tab" data-stage="2" onclick="setSimStage(2)">3. 중화·흡착·침전</button>
+        <button class="stage-tab" data-stage="3" onclick="setSimStage(3)">4. 정화 후 / 결과물</button>
+      </div>
+      <div class="scene-box" id="sim-svg-container"></div>
+      <div class="info-card" id="sim-stage-explain" style="background:#f0fdfa;border-color:#99f6e4;">
+        <h3 id="sim-stage-title"></h3>
+        <p id="sim-stage-text"></p>
+      </div>
+      <div class="ph-meter">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <strong style="font-size:0.9rem;color:var(--bg-teal);">pH 변화 지표 <span class="badge warn">가상 시뮬레이션 값</span></strong>
+          <span id="sim-ph-value" style="font-weight:800;"></span>
+        </div>
+        <div class="ph-bar"><div class="ph-pointer" id="sim-ph-pointer"></div></div>
+        <div class="ph-labels"><span>pH 1</span><span>pH 4</span><span>pH 7</span><span>pH 10</span><span>pH 14</span></div>
+      </div>
+      <div class="nav-footer">
+        <button class="btn btn-outline" onclick="goStep(3)">← 다른 기술 선택</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" onclick="nextSimStage()">다음 반응 보기 ▶</button>
+          <button class="btn btn-primary" onclick="goStep(5)">정화 결과 확인 →</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="step-5">
+      <div class="panel-title">STEP 5. 정화 결과 확인 &amp; 기술 비교 <span class="badge teal" id="res-tech-badge"></span></div>
+      <div class="sim-notice">⚠ 아래 pH 변화 및 그래프 수치는 <strong>가상 시뮬레이션 값</strong>이며, 실제 실험 측정값이나 검증된 정화 효율이 아닙니다.</div>
+      <div class="grid-2" id="result-summary-cards"></div>
+      <div class="chart-box">
+        <h3 style="font-size:1rem;color:var(--bg-teal);margin-bottom:12px;">📈 기술별 가상 pH 개선 경향 (가상 시뮬레이션 값)</h3>
+        <div id="comparison-chart"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>구분</th><th>역할</th><th>주요 원리</th><th>장점</th><th>한계</th></tr></thead>
+          <tbody id="comparison-tbody"></tbody>
+        </table>
+      </div>
+      <div class="nav-footer">
+        <button class="btn btn-outline" onclick="goStep(4)">← 정화 과정 다시 보기</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="openQuizModal()">📝 환경 과학 퀴즈</button>
+          <button class="btn btn-primary" onclick="resetSimulator()">🔄 처음부터 다시 체험하기</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="detail-modal" onclick="if(event.target===this)closeModal('detail-modal')">
+    <div class="modal"><button class="modal-close" onclick="closeModal('detail-modal')">✕</button><div id="detail-modal-body"></div></div>
+  </div>
+  <div class="modal-backdrop" id="compare-modal" onclick="if(event.target===this)closeModal('compare-modal')">
+    <div class="modal"><button class="modal-close" onclick="closeModal('compare-modal')">✕</button><h2 style="color:var(--bg-teal);margin-bottom:8px;">📊 기술 비교</h2><div class="table-wrap" id="modal-compare-table"></div></div>
+  </div>
+  <div class="modal-backdrop" id="quiz-modal" onclick="if(event.target===this)closeModal('quiz-modal')">
+    <div class="modal"><button class="modal-close" onclick="closeModal('quiz-modal')">✕</button><h2 style="color:var(--bg-teal);margin-bottom:8px;">📝 환경 과학 퀴즈</h2><div id="quiz-container"></div></div>
+  </div>
+
+  <script>
+    const state = { step: 1, selectedTech: 'aggregate', simStage: 0, cond: { acidity: 'high', metal: 'high', space: 'wide', gw: 'yes' } };
+    const TECH_DATA = {
+      aggregate: {
+        name: '① 콘크리트 재생 골재를 이용한 중화처리', role: '직접 정화 (중화처리)',
+        shortDesc: '폐콘크리트 재생 골재의 알칼리성 성분으로 산성 오염수를 중화합니다.',
+        principle: '알칼리성 성분이 산성 물질을 중화하고, pH 상승에 따라 철·알루미늄 등이 침전됩니다.',
+        precipitate: '수산화철·수산화알루미늄 등 침전물이 발생할 수 있습니다.',
+        pros: '폐콘크리트를 재활용할 수 있습니다.', cons: '골재 크기, 접촉 시간, 오염수 특성에 따라 효과가 달라집니다.',
+        consider: '접촉 시간 확보 및 침전물 관리가 필요합니다.',
+        phSteps: [3.0, 4.4, 6.2, 7.1], phLabel: 'pH 3.0 → 약 7.1 (가상 시뮬레이션 값)', barPercent: 72, barColor: '#0f766e',
+        detailHtml: '<h2>① 콘크리트 재생 골재를 이용한 중화처리</h2><p>폐콘크리트를 분쇄한 재생 골재의 알칼리성 성분이 산성 물질을 중화하여 pH를 높입니다.</p>',
+        stages: [
+          ['1단계: 정화 전 오염수', '붉은 산성광산배수가 반응조로 유입됩니다.'],
+          ['2단계: 골재 접촉', '오염수가 재생 골재 사이를 통과합니다.'],
+          ['3단계: 중화·침전', 'pH가 높아지며 금속 성분이 침전됩니다.'],
+          ['4단계: 정화 후 상태', '산성도가 완화된 물이 배출됩니다.']
+        ]
+      },
+      wetland: {
+        name: '② 인공 소택지', role: '직접 정화 (자연정화)',
+        shortDesc: '부들·갈대, 석회석, 유기물, 미생물로 오염수를 정화합니다.',
+        principle: '석회석 중화와 황산염환원균에 의한 중금속 침전이 함께 일어납니다.',
+        precipitate: '바닥층에 금속 침전물과 슬러지가 쌓입니다.',
+        pros: '약품과 에너지 사용을 줄일 수 있습니다.', cons: '넓은 부지가 필요하고 계절·온도의 영향을 받습니다.',
+        consider: '부지 면적과 겨울철 온도 저하 대책이 필요합니다.',
+        phSteps: [3.0, 4.1, 5.7, 6.7], phLabel: 'pH 3.0 → 약 6.7 (가상 시뮬레이션 값)', barPercent: 64, barColor: '#059669',
+        detailHtml: '<h2>② 인공 소택지</h2><p>식물, 석회석, 유기물, 황산염환원균이 결합해 산성도를 낮추고 중금속을 침전시킵니다.</p>',
+        stages: [
+          ['1단계: 습지 유입', '오염수가 인공 소택지로 들어옵니다.'],
+          ['2단계: 식물·석회석층 통과', '식물 뿌리와 석회석층을 거칩니다.'],
+          ['3단계: 미생물 침전', '황산염환원균 작용으로 중금속이 침전됩니다.'],
+          ['4단계: 정화 후 상태', '자연정화된 물이 출구로 이동합니다.']
+        ]
+      },
+      prb: {
+        name: '③ 투수성 반응벽(PRB)', role: '직접 정화 (지중 처리)',
+        shortDesc: '지하수 이동 경로에 반응성 재료 벽을 설치해 정화합니다.',
+        principle: '흡착, 환원, 침전 등의 반응으로 지하수 속 오염물질을 제거합니다.',
+        precipitate: '반응벽 내부에 침전물이 축적될 수 있습니다.',
+        pros: '지하수를 지표면으로 끌어올리지 않고 정화할 수 있습니다.', cons: '지하수 흐름 파악이 필요하며 막힘이나 성능 감소가 생길 수 있습니다.',
+        consider: '지하수 유속·방향 조사와 매질 유지관리가 중요합니다.',
+        phSteps: [3.2, 4.3, 5.9, 6.8], phLabel: 'pH 3.2 → 약 6.8 (가상 시뮬레이션 값)', barPercent: 68, barColor: '#0284c7',
+        detailHtml: '<h2>③ 투수성 반응벽(PRB)</h2><p>지하수가 흐르는 길목에 반응 매질을 채워 흡착·환원·침전으로 정화합니다.</p>',
+        stages: [
+          ['1단계: 오염 지하수 이동', '오염된 지하수가 반응벽으로 접근합니다.'],
+          ['2단계: 반응벽 진입', '지하수가 반응 매질과 접촉합니다.'],
+          ['3단계: 흡착·환원·침전', '오염물질이 벽 내부에서 제거됩니다.'],
+          ['4단계: 정화 후 상태', '정화된 지하수가 통과합니다.']
+        ]
+      },
+      sludge: {
+        name: '④ 산성광산배수 정화 슬러지의 자원화', role: '부산물 재활용 (자원화)',
+        shortDesc: '정화 과정에서 발생한 철 함유 슬러지를 탈황제·비소 흡착제로 활용합니다.',
+        principle: '직접 정화가 아닌 부산물 재활용 기술로, 비결정성 수산화철계 소재로 가공합니다.',
+        precipitate: '정화 부산물인 철 함유 슬러지 자체가 원료입니다.',
+        pros: '정화 부산물을 환경 정화 재료로 재활용할 수 있습니다.', cons: '슬러지의 성분과 품질을 확인해야 합니다.',
+        consider: '성분 분석 및 안전성 평가가 선행되어야 합니다.',
+        phSteps: [7.0, 7.0, 7.0, 7.0], phLabel: '직접 pH 조절 대상 아님 (부산물 재활용)', barPercent: 0, barColor: '#7c3aed',
+        detailHtml: '<h2>④ 산성광산배수 정화 슬러지의 자원화</h2><p>오염수 직접 정화가 아니라 정화 후 발생한 철 함유 슬러지를 탈황제·비소 흡착제로 재활용하는 기술입니다.</p>',
+        stages: [
+          ['1단계: 슬러지 발생', '정화 과정에서 철 함유 슬러지가 생성됩니다.'],
+          ['2단계: 성분·품질 확인', '재활용 적합성을 점검합니다.'],
+          ['3단계: 소재 가공', '비결정성 수산화철계 소재로 가공합니다.'],
+          ['4단계: 자원화 활용', '탈황제 및 비소 흡착제로 활용합니다.']
+        ]
+      }
+    };
+
+    const QUIZ_DATA = [
+      { q: '1. 산성광산배수 발생의 주된 원인은?', opts: ['황화광물의 산화', '광합성 증가', '지하수 결빙'], ans: 0, exp: '황화광물이 산소와 물에 노출되어 산화하면서 산성수가 만들어집니다.' },
+      { q: '2. 부산물 재활용 기술에 해당하는 것은?', opts: ['인공 소택지', '투수성 반응벽', '정화 슬러지의 자원화'], ans: 2, exp: '④번은 정화 과정에서 나온 철 함유 슬러지를 재활용하는 기술입니다.' }
+    ];
+
+    function goStep(n) {
+      state.step = n;
+      document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i + 1 === n));
+      document.querySelectorAll('.step-btn').forEach(b => {
+        const s = Number(b.dataset.step);
+        b.classList.toggle('active', s === n);
+        b.classList.toggle('done', s < n);
+      });
+      if (n === 4) renderSim();
+      if (n === 5) renderResults();
+    }
+    function setCond(k, v, el) {
+      state.cond[k] = v;
+      el.parentElement.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+      const labels = { high: '높음/강함', mid: '약함', low: '낮음', wide: '넓음', narrow: '협소', yes: '이동 있음', no: '지표수 위주' };
+      document.getElementById('badge-' + k).textContent = labels[v];
+    }
+    function selectTech(t) {
+      state.selectedTech = t; state.simStage = 0;
+      document.querySelectorAll('.tech-card').forEach(c => c.classList.toggle('selected', c.dataset.tech === t));
+    }
+    function selectAndGo(t) { selectTech(t); goStep(4); }
+    function setSimStage(s) { state.simStage = s; renderSim(); }
+    function nextSimStage() { state.simStage = (state.simStage + 1) % 4; renderSim(); }
+    function renderSim() {
+      const t = TECH_DATA[state.selectedTech], s = state.simStage;
+      document.getElementById('sim-tech-badge').textContent = t.name;
+      document.getElementById('sim-tech-desc').textContent = t.shortDesc;
+      document.querySelectorAll('.stage-tab').forEach(b => b.classList.toggle('active', Number(b.dataset.stage) === s));
+      document.getElementById('sim-stage-title').textContent = t.stages[s][0];
+      document.getElementById('sim-stage-text').textContent = t.stages[s][1];
+      const ph = t.phSteps[s];
+      document.getElementById('sim-ph-pointer').style.left = Math.max(4, Math.min(96, ((ph - 1) / 13) * 100)) + '%';
+      document.getElementById('sim-ph-value').textContent = state.selectedTech === 'sludge' ? '직접 pH 조절 대상 아님' : `pH ${ph.toFixed(1)} (가상)`;
+      const color = s === 0 ? '#b45309' : s === 1 ? '#d97706' : s === 2 ? '#0f766e' : '#0284c7';
+      document.getElementById('sim-svg-container').innerHTML = `<svg viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg"><rect width="860" height="220" fill="#f0f9ff"/><rect x="60" y="75" width="740" height="75" rx="14" fill="${color}" opacity="0.25" stroke="${color}" stroke-width="3"/><text x="430" y="110" text-anchor="middle" fill="#0c3542" font-size="18" font-weight="bold">${t.name} — ${t.stages[s][0]}</text><text x="430" y="138" text-anchor="middle" fill="#334155" font-size="14">${t.stages[s][1]}</text></svg>`;
+    }
+    function renderResults() {
+      const t = TECH_DATA[state.selectedTech];
+      document.getElementById('res-tech-badge').textContent = t.name;
+      document.getElementById('result-summary-cards').innerHTML = `
+        <div class="info-card"><h3>선택 기술</h3><p>${t.name} (${t.role})<br/>${t.phLabel}</p></div>
+        <div class="info-card"><h3>원리</h3><p>${t.principle}</p></div>
+        <div class="info-card"><h3>침전물·부산물</h3><p>${t.precipitate}</p></div>
+        <div class="info-card"><h3>장점·한계·고려조건</h3><p>장점: ${t.pros}<br/>한계: ${t.cons}<br/>고려: ${t.consider}</p></div>`;
+      document.getElementById('comparison-chart').innerHTML = Object.keys(TECH_DATA).map(k => {
+        const item = TECH_DATA[k];
+        if (k === 'sludge') return `<div class="bar-row"><strong>④ 슬러지 자원화</strong><span style="color:#6b21a8;font-size:0.82rem;">부산물 재활용 기술</span><span>별도</span></div>`;
+        return `<div class="bar-row"><strong>${item.name.split(' ')[0]} ${item.name.split(' ')[1]}</strong><div class="bar-track"><div class="bar-fill" style="width:${item.barPercent}%;background:${item.barColor};"></div></div><span>pH ${item.phSteps[3].toFixed(1)}</span></div>`;
+      }).join('');
+      const rows = Object.keys(TECH_DATA).map(k => `<tr class="${k===state.selectedTech?'highlight-row':''}"><td>${TECH_DATA[k].name}</td><td>${TECH_DATA[k].role}</td><td>${TECH_DATA[k].principle}</td><td>${TECH_DATA[k].pros}</td><td>${TECH_DATA[k].cons}</td></tr>`).join('');
+      document.getElementById('comparison-tbody').innerHTML = rows;
+      document.getElementById('modal-compare-table').innerHTML = `<table><thead><tr><th>기술명</th><th>역할</th><th>원리</th><th>장점</th><th>한계</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    function openDetailModal(t) { document.getElementById('detail-modal-body').innerHTML = TECH_DATA[t].detailHtml; document.getElementById('detail-modal').classList.add('open'); }
+    function openCompareModal() { renderResults(); document.getElementById('compare-modal').classList.add('open'); }
+    function openQuizModal() {
+      document.getElementById('quiz-container').innerHTML = QUIZ_DATA.map((item, idx) => `<div class="quiz-item"><strong>${item.q}</strong>${item.opts.map((o, oi) => `<button class="quiz-opt" onclick="checkQuiz(${idx},${oi},this)">${o}</button>`).join('')}<div class="quiz-feedback" id="qfb-${idx}"></div></div>`).join('');
+      document.getElementById('quiz-modal').classList.add('open');
+    }
+    function checkQuiz(qi, oi, btn) {
+      const p = btn.parentElement; p.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('correct','wrong'));
+      const item = QUIZ_DATA[qi];
+      if (oi === item.ans) { btn.classList.add('correct'); document.getElementById('qfb-' + qi).textContent = '정답! ' + item.exp; }
+      else { btn.classList.add('wrong'); document.getElementById('qfb-' + qi).textContent = '오답. ' + item.exp; }
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function resetSimulator() { selectTech('aggregate'); goStep(1); }
+    renderSim();
+  </script>
+</body>
+</html>
